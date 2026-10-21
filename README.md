@@ -16,9 +16,6 @@ manager or desktop. It keeps the Linux Mint parts that make sense on a server.
 [GitHub](https://github.com/shawcx/mint-server-build/releases/latest/download/mint-server-unofficial-22.3-amd64.iso)
 ([SHA-256](https://github.com/shawcx/mint-server-build/releases/latest/download/mint-server-unofficial-22.3-amd64.iso.sha256),
 [all releases](https://github.com/shawcx/mint-server-build/releases))
-or [code.skunk.tools](https://code.skunk.tools/os/mint/server/-/releases/permalink/latest/downloads/mint-server-unofficial-22.3-amd64.iso)
-([SHA-256](https://code.skunk.tools/os/mint/server/-/releases/permalink/latest/downloads/mint-server-unofficial-22.3-amd64.iso.sha256),
-[all releases](https://code.skunk.tools/os/mint/server/-/releases))
 
 Everything user-facing (GRUB, ISO label, installer, MOTD, `EDITION` in
 `/etc/linuxmint/info`) says "Mint Server (unofficial)" so nobody mistakes it
