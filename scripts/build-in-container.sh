@@ -195,7 +195,12 @@ export HOST="mint-server"
 export BUILD_SYSTEM="Ubuntu"
 export FLAVOUR="Linux Mint"
 EOF
-cp -a "$TOP/live-overlay/." "$CHROOT/"
+# Install file by file as root: copying the tree would stamp the checkout's
+# owner and modes onto /, /etc, /usr, /root and so on.
+(cd "$TOP/live-overlay" && find . -type f -printf '%P\n') | while read -r f; do
+    mode=644; [ -x "$TOP/live-overlay/$f" ] && mode=755
+    install -D -o root -g root -m "$mode" "$TOP/live-overlay/$f" "$CHROOT/$f"
+done
 (cd "$TOP/live-overlay" && find . -type f -o -type l | sed 's|^\.||' | sort) \
     > "$CHROOT/usr/share/mint-server-install/live-files"
 list "$TOP/config/packages.live" > "$CHROOT/usr/share/mint-server-install/live-packages"
@@ -216,6 +221,22 @@ umount_chroot
 rm -rf "$CHROOT"/var/lib/apt/lists/* "$CHROOT"/tmp/* "$CHROOT"/var/tmp/*
 mkdir -p "$CHROOT/var/lib/apt/lists/partial"
 find "$CHROOT/var/log" -type f -exec truncate -s0 {} +
+
+# ---------------------------------------------------------------------------
+log "Guard: file ownership and modes"
+# No regular users exist yet, so any uid/gid >= 1000 (bar nobody) leaked in
+# from the build host and would belong to a user created later.
+bad=$(find "$CHROOT" -xdev \( -uid +999 -o -gid +999 \) ! -uid 65534 ! -gid 65534 \
+          -printf '%M %U:%G /%P\n'
+      find "$CHROOT" -maxdepth 0 \( ! -uid 0 -o ! -gid 0 -o -perm /022 \) -printf '%M %U:%G /\n'
+      find "$CHROOT"/{etc,usr,root} -xdev ! -type l -perm /022 -printf '%M %U:%G %p\n'
+      find "$CHROOT/root" -maxdepth 0 -perm /077 -printf '%M %U:%G /root\n')
+if [ -n "$bad" ]; then
+    echo "Unsafe ownership or modes in the image:" >&2
+    echo "$bad" >&2
+    exit 1
+fi
+echo "ok"
 
 # ---------------------------------------------------------------------------
 log "Assembling ISO tree"

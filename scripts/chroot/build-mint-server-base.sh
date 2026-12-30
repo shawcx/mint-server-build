@@ -25,6 +25,8 @@ MINTSYSTEM_VERSION=$(dpkg-deb -f mintsystem_*.deb Version)
 MINTUPDATE_VERSION=$(dpkg-deb -f mintupdate_*.deb Version)
 
 cp -a "$SRC/root/." "$PKG/"
+# The checkout's modes depend on the build host's umask.
+chmod -R u=rwX,go=rX "$PKG"
 
 # Copy a path (file or dir) from the extracted upstream packages, keeping layout.
 take() {

@@ -142,6 +142,13 @@ def test_installed(uefi):
         check("no X server / DM / snapd / casper", out == "none", out)
         rc, out = run(c, "apt-cache policy snapd | grep Candidate")
         check("snapd blocked by pin", "(none)" in out, out)
+        rc, out = run(c, f"echo {PASSWORD} | sudo -S -p '' find / -xdev \\( -nouser -o -nogroup \\) -print | head -5")
+        check("no files with unknown owner", out == "", out)
+        rc, out = run(c, f"find / -xdev -path /home/{USER} -prune -o \\( -user {USER} -o -group {USER} \\) -print 2>/dev/null | head -5")
+        check("admin user owns nothing outside its home", out == "", out)
+        rc, out = run(c, "find / /etc /etc/systemd /etc/systemd/system /usr /usr/local /usr/local/sbin /usr/share "
+                         "-maxdepth 0 \\( ! -user root -o ! -group root -o -perm /022 \\); stat -c '%U:%G %a' /root")
+        check("system directories are root-owned", out == "root:root 700", out)
         rc, out = run(c, "type apt | head -1")
         check("Mint apt wrapper active", "/usr/local/bin/apt" in out, out)
         rc, out = run(c, "ls /etc/apt/sources.list.d/; grep -c packages.linuxmint.com /etc/apt/sources.list.d/official-package-repositories.list")
