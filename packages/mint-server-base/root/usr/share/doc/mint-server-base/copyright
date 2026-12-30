@@ -23,6 +23,7 @@ Comment: Taken unmodified from the Linux Mint "mintsystem" package.
 License: GPL-2.0-or-later
 
 Files: usr/bin/mintupdate-cli
+       usr/bin/mint-refresh-cache
        usr/bin/mintupdate-automation
        usr/lib/linuxmint/mintUpdate/*
        usr/share/linuxmint/mintupdate/*
@@ -33,6 +34,11 @@ Files: usr/bin/mintupdate-cli
        etc/logrotate.d/mintupdate
 Copyright: 2007-2026 Clement Lefebvre <root@linuxmint.com>
 Comment: Taken unmodified from the Linux Mint "mintupdate" package.
+License: GPL-3.0-or-later
+
+Files: usr/lib/linuxmint/mintUpdate/aptkit/*
+Copyright: 2026 Matthew Shaw
+Comment: Placeholder, not the Linux Mint "aptkit" package.
 License: GPL-3.0-or-later
 
 License: GPL-2.0-or-later

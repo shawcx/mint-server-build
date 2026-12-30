@@ -52,13 +52,13 @@ take usr/local/bin/apt \
 
 # --- from mintupdate: CLI + automation (no GUI, tray, polkit or autostart) ---
 take usr/bin/mintupdate-cli \
+     usr/bin/mint-refresh-cache \
      usr/bin/mintupdate-automation \
      usr/lib/linuxmint/mintUpdate/Classes.py \
-     usr/lib/linuxmint/mintUpdate/checkAPT.py \
+     usr/lib/linuxmint/mintUpdate/aptUpdater.py \
+     usr/lib/linuxmint/mintUpdate/util.py \
      usr/lib/linuxmint/mintUpdate/mintupdate-cli.py \
-     usr/lib/linuxmint/mintUpdate/automatic_upgrades.py \
-     usr/lib/linuxmint/mintUpdate/logger.py \
-     usr/lib/linuxmint/mintUpdate/dpkg_lock_check.sh \
+     usr/lib/linuxmint/mintUpdate/system_automatic_upgrades.py \
      usr/lib/linuxmint/mintUpdate/aliases \
      usr/share/linuxmint/mintupdate/automation \
      usr/share/glib-2.0/schemas/com.linuxmint.updates.gschema.xml \

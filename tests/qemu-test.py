@@ -7,7 +7,7 @@
   3. Boot the installed disk under UEFI and under BIOS, log in over serial
      and assert the system is a headless Mint-based server.
 
-Usage: tests/qemu-test.py out/mint-server-unofficial-22.3-amd64.iso
+Usage: tests/qemu-test.py out/mint-server-unofficial-27-amd64.iso
 Requires: qemu-system-x86_64, qemu-img, 7z, OVMF, python3-pexpect, /dev/kvm.
 """
 import os
@@ -121,7 +121,8 @@ def test_installed(uefi):
         c.expect("Password:")
         c.sendline(PASSWORD)
         c.expect(r"\$ ", timeout=60)
-        c.sendline("stty -echo cols 200; PS1=''; export TERM=dumb PAGER=cat SYSTEMD_PAGER=cat")
+        # systemd's profile.d hook emits OSC 3008 sequences from PS0/PROMPT_COMMAND.
+        c.sendline("stty -echo cols 200; unset PROMPT_COMMAND PS0; PS1=''; export TERM=dumb PAGER=cat SYSTEMD_PAGER=cat")
         run(c, "true")
 
         rc, out = run(c, "systemctl get-default")
@@ -133,7 +134,7 @@ def test_installed(uefi):
         if not out.endswith("running"):
             print(run(c, "systemctl --failed --no-legend")[1])
         rc, out = run(c, "grep ^PRETTY_NAME /etc/os-release")
-        check("os-release is Linux Mint", "Linux Mint 22.3" in out, out)
+        check("os-release is Linux Mint", "Linux Mint 27" in out, out)
         rc, out = run(c, "grep EDITION /etc/linuxmint/info")
         check("edition is Server (unofficial)", '"Server (unofficial)"' in out, out)
         rc, out = run(c, "dpkg-query -W -f '${db:Status-Abbrev} ${Package}\\n' | "
@@ -145,7 +146,7 @@ def test_installed(uefi):
         check("Mint apt wrapper active", "/usr/local/bin/apt" in out, out)
         rc, out = run(c, "ls /etc/apt/sources.list.d/; grep -c packages.linuxmint.com /etc/apt/sources.list.d/official-package-repositories.list")
         check("Mint repo configured", rc == 0, out)
-        # noble's sshd is socket-activated: ssh.service only runs per connection.
+        # Ubuntu's sshd is socket-activated: ssh.service only runs per connection.
         rc, out = run(c, "systemctl is-active ssh.socket systemd-networkd | sort -u | tr '\\n' ' '")
         check("ssh socket + networkd active", out.strip() == "active", out)
         rc, out = run(c, "timeout 10 bash -c 'exec 3<>/dev/tcp/127.0.0.1/22; head -c 7 <&3'")
@@ -156,12 +157,13 @@ def test_installed(uefi):
         check("ufw active", "Status: active" in out, out)
         rc, out = run(c, f"echo {PASSWORD} | sudo -S -p '' apt-get update -qq && echo updated", timeout=300)
         check("apt update against Mint + Ubuntu repos", "updated" in out, out[-300:])
-        rc, out = run(c, f"echo {PASSWORD} | sudo -S -p '' mintupdate-cli list 2>&1 | tail -3; echo rc=${{PIPESTATUS[1]}}", timeout=300)
+        rc, out = run(c, f"echo {PASSWORD} | sudo -S -p '' mintupdate-cli list -r 2>&1 | tail -3; echo rc=${{PIPESTATUS[1]}}", timeout=300)
         check("mintupdate-cli works", "Traceback" not in out and "rc=0" in out, out)
         rc, out = run(c, f"echo {PASSWORD} | sudo -S -p '' mintupdate-automation upgrade enable && systemctl list-timers --all --no-legend | grep -c mintupdate-automation")
         check("mintupdate-automation enable", rc == 0, out)
-        rc, out = run(c, "timeshift --version")
-        check("timeshift CLI present", rc == 0, out)
+        rc, out = run(c, f"echo {PASSWORD} | sudo -S -p '' systemctl start mintupdate-automation-upgrade.service && echo {PASSWORD} | sudo -S -p '' tail -n 20 /var/log/mintupdate.log", timeout=900)
+        check("mintupdate automatic upgrade runs", rc == 0 and "Automatic Upgrade completed" in out
+              and "Traceback" not in out and "Error" not in out, out)
         rc, out = run(c, "inxi -S 2>&1 | head -2")
         check("inxi works", "Linux Mint" in out or "System:" in out, out)
         rc, out = run(c, "cat /etc/timezone; [ -e /usr/local/sbin/mint-server-install ] && echo LEAK || echo clean")
